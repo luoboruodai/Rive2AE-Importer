@@ -1,0 +1,43 @@
+name: Packages
+
+on:
+  push:
+    branches: [main, develop, 'release/**', 'feature/**', 'fix/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-installers:
+    name: ${{ matrix.os }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript and host syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in extension/js/*.js; do node --check "$file"; done
+          node --check < extension/jsx/hostscript.jsx
+      - name: Build, inspect and test extracted installers
+        run: python tools/package_release.py --output dist --test-installers
+      - name: Render the authored example in the real panel using the system browser
+        run: python tools/check_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error

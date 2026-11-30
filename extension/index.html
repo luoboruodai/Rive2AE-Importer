@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rive Importer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/panel.css?v=20261130-3" />
+  </head>
+  <body>
+    <main class="panel">
+      <section id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="选择或拖入 Rive 文件">
+        <input id="rive-file" type="file" accept=".riv" hidden />
+        <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v10m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        <div class="drop-copy">
+          <strong id="drop-title" data-i18n="drop.title">拖入 .riv 文件</strong>
+          <span id="file-name" data-i18n="source.none">未选择文件</span>
+        </div>
+        <button id="clear-file" class="icon-button" type="button" hidden aria-label="清除文件" data-i18n-aria-label="drop.clear">×</button>
+      </section>
+
+      <section id="preview-stage" class="preview-stage" aria-label="Rive 预览" data-i18n-aria-label="preview.title">
+        <canvas id="preview" width="640" height="360"></canvas>
+        <div id="empty-preview" class="empty-preview" data-i18n="preview.empty">载入 Rive 文件后预览</div>
+      </section>
+
+      <section id="settings" class="settings" aria-disabled="true">
+        <div class="field-grid">
+          <label class="field">
+            <span data-i18n="field.artboard">画板</span>
+            <div class="custom-select">
+              <button id="artboard-button" class="select-button" type="button" aria-haspopup="listbox" aria-expanded="false" disabled></button>
+              <div id="artboard-list" class="select-list" role="listbox" hidden></div>
+            </div>
+            <select id="artboard" hidden disabled></select>
+          </label>
+          <label class="field">
+            <span data-i18n="field.timeline">导入动画</span>
+            <div class="custom-select">
+              <button id="animation-button" class="select-button" type="button" aria-haspopup="listbox" aria-expanded="false" disabled></button>
+              <div id="animation-list" class="select-list" role="listbox" hidden></div>
+            </div>
+            <select id="animation" hidden disabled></select>
+          </label>
+          <label class="field">
+            <span data-i18n="field.fps">帧率</span>
+            <input id="fps" type="number" min="1" max="120" step="1" value="60" disabled />
+          </label>
+          <label class="field">
+            <span data-i18n="field.scale">渲染倍率</span>
+            <input id="scale" type="number" min="1" max="32" step="1" value="8" disabled />
+          </label>
+        </div>
+        <div class="mode-row">
+          <span class="field-label" data-i18n="field.mode">导入模式</span>
+          <div class="segmented" role="group" aria-label="导入模式" data-i18n-aria-label="field.mode">
+            <button type="button" class="segment on" data-mode="fidelity" data-i18n="mode.fidelity">高保真</button>
+            <button type="button" class="segment" data-mode="editable" data-i18n="mode.editable">可编辑形状（实验性）</button>
+            <button type="button" class="segment" data-mode="shapeKeys" data-i18n="mode.shapeKeys">形态切换</button>
+          </div>
+          <select id="import-mode" hidden>
+            <option value="fidelity" data-i18n="mode.fidelity">高保真</option>
+            <option value="editable" data-i18n="mode.editable">可编辑形状（实验性）</option>
+            <option value="shapeKeys" data-i18n="mode.shapeKeys">形态切换</option>
+          </select>
+        </div>
+        <div class="meta-row" aria-live="polite">
+          <span><strong data-i18n="summary.dimensions">尺寸</strong> <span id="dimensions">-</span></span>
+          <span><strong data-i18n="summary.duration">时长</strong> <span id="duration">-</span></span>
+        </div>
+      </section>
+
+      <section id="shape-key-section" class="shape-section" hidden>
+        <div class="section-heading">
+          <h2 data-i18n="section.shapeKeys">形态切换</h2>
+          <button id="add-shape-variant" class="small-action" type="button" data-i18n="action.addVariant">添加当前动画</button>
+        </div>
+        <div class="segmented" id="sequence-source">
+          <button type="button" class="segment on" data-native-source data-source="animation" data-i18n="sequence.animation">原生时间线</button>
+          <button type="button" class="segment" data-source="timelines" data-i18n="sequence.timelines">手动时间线混合</button>
+        </div>
+        <p id="sequence-hint" class="sequence-hint"></p>
+        <label class="field" id="mix-field">
+          <span data-i18n="sequence.mix">混合秒数（留空让静态姿势连续运动）</span>
+          <input id="mix-seconds" type="number" min="0" step="0.05" placeholder="Auto" />
+        </label>
+        <div id="machine-actions" class="shape-section" hidden>
+          <label class="field">
+            <span data-i18n="sequence.stepDuration">添加后运行（秒）</span>
+            <input id="step-seconds" type="number" min="0.01" step="0.1" value="1" />
+          </label>
+          <div id="sequence-inputs" class="sequence-inputs"></div>
+        </div>
+        <div id="shape-variants" class="shape-variants"></div>
+      </section>
+
+      <section id="state-machine-section" class="state-section" hidden>
+        <div class="section-heading">
+          <h2 data-i18n="section.stateMachines">状态机交互</h2>
+          <span id="state-machine-count" class="count-badge">0</span>
+        </div>
+        <label class="field">
+          <span data-i18n="field.stateMachine">状态机</span>
+          <div class="custom-select">
+            <button id="state-machine-button" class="select-button" type="button" aria-haspopup="listbox" aria-expanded="false" disabled></button>
+            <div id="state-machine-list" class="select-list" role="listbox" hidden></div>
+          </div>
+          <select id="state-machine" hidden></select>
+        </label>
+        <div class="state-machine-detail">
+          <div class="state-column">
+            <h3 data-i18n="state.inputs">输入</h3>
+            <div id="state-machine-inputs" class="input-list"></div>
+          </div>
+          <div class="state-column">
+            <h3 data-i18n="state.states">状态</h3>
+            <div id="state-machine-states" class="state-chip-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="action-bar">
+        <button id="ensure-master" class="master-button" type="button" data-i18n="action.ensureMaster">添加／选择 Rive 总控</button>
+        <button id="update-machine" class="master-button" type="button" data-i18n="action.updateMachine">更新状态机动画</button>
+        <button id="import" class="primary-button" type="button" disabled>
+          <span id="progress" class="button-progress" aria-hidden="true"></span>
+          <span id="import-label" data-i18n="action.render">渲染并导入</span>
+        </button>
+        <p id="message" class="message" data-i18n="message.chooseFile">选择一个 Rive 文件开始</p>
+      </footer>
+    </main>
+    <script src="./js/rive-track-layout.js?v=20261130-3"></script>
+    <script src="./js/transition-sequence.js?v=20261130-3"></script>
+    <script src="./js/machine-rebake.js?v=20261130-3"></script>
+    <script src="./js/panel.js?v=20261130-3"></script>
+  </body>
+</html>

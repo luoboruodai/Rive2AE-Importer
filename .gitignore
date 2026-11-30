@@ -1,0 +1,11 @@
+private/
+PROJECT.md
+PRODUCT.md
+.playwright-mcp/
+dist/
+.DS_Store
+__pycache__/
+*.pyc
+*.p12
+*.pem
+.env*

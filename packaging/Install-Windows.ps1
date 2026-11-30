@@ -16,7 +16,13 @@ foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'PAYLOAD-SHA
     }
     $expectedHash = $Matches[1]
     $payloadPath = Join-Path $PSScriptRoot $Matches[2]
-    if ((Get-FileHash -LiteralPath $payloadPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($payloadPath)
+        try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+        finally { $stream.Dispose() }
+    } finally { $sha.Dispose() }
+    if ($hash -ne $expectedHash) {
         throw 'Extension checksum verification failed. Download and extract the package again.'
     }
 }
